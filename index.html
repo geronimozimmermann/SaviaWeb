@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAVIA · Ecosistema urbano</title>
+<meta name="description" content="SAVIA es un ecosistema urbano-digital que recupera espacios en desuso para crear entornos de bienestar, aprendizaje y encuentro para personas mayores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<style>
+/* VOICE: sereno, luminoso, institucional pero cálido — una tesis que se presenta a la ciudad.
+   IDEA: la lámina de concurso que cobra vida: el modelo queda quieto y la información sube hacia vos.
+   PICTURE: la plataforma H en 3D, con sus pabellones origami, ocupando toda la pantalla.
+   COLOUR and TYPE: blanco + niebla D9D9D9, arena C3A983, oliva 6F6A43; Panchang para títulos, Inter para texto.
+   LAYOUT: escenario sticky con paneles que suben; luego espacios, pósters y comunidad en bandas planas. */
+@font-face{font-family:Panchang;src:url(fonts/Panchang-Extralight.woff2) format("woff2");font-weight:200;font-display:swap}
+@font-face{font-family:Panchang;src:url(fonts/Panchang-Light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:Panchang;src:url(fonts/Panchang-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Panchang;src:url(fonts/Panchang-Semibold.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:light;
+  --bg:light-dark(#ffffff,#191912);--ink:light-dark(#1d1d1b,#efece4);--soft:light-dark(#5c5a52,#b9b5a8);
+  --mist:light-dark(#D9D9D9,#2b2a22);--sand:#C3A983;--olive:#6F6A43;--olive-ink:light-dark(#6F6A43,#bdb68a);
+  --card:light-dark(#ffffffee,#22211aee);--line:light-dark(#00000018,#ffffff1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Panchang,Inter,sans-serif;font-weight:300;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3.2vw,40px)}h3{font-size:17px;font-weight:400}
+p{margin:0 0 1em;max-width:62ch}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--sand);outline-offset:3px}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;gap:20px;padding:14px max(4vw,16px);
+  background:linear-gradient(var(--bg) 40%,transparent)}
+.logo{font-family:Panchang;font-weight:300;font-size:20px;letter-spacing:.02em;text-decoration:none}
+.links{display:flex;gap:4px;margin-inline:auto;flex-wrap:wrap}
+.links a{font-size:14px;text-decoration:none;padding:10px 12px;border-radius:99px;color:var(--soft)}
+.links a:hover{color:var(--ink);background:var(--mist)}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:0;border-radius:99px;padding:12px 20px;min-height:44px;background:var(--olive);color:#fff;font-weight:500;font-size:15px}
+.btn:hover{background:#5d5938}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+@media(max-width:900px){.links{display:none}.nav .btn{margin-left:auto}}
+
+/* stage */
+.stage{position:relative;height:calc(var(--n) * 100svh)}
+.sticky{position:sticky;top:0;height:100svh;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;display:block}
+#gl.drag{cursor:grabbing}
+.fallback{position:absolute;inset:0;background:url(img/perspectiva.webp) 70% 50%/cover no-repeat;display:none}
+.veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--bg) 0,color-mix(in srgb,var(--bg) 80%,transparent) 28%,transparent 52%)}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;display:grid;place-items:center;
+  background:#1d1d1b;color:#fff;font:600 13px Inter;pointer-events:auto;cursor:pointer;border:2px solid #fff;
+  box-shadow:0 2px 8px #0003;transition:opacity .3s,transform .2s;will-change:transform}
+.lb.area{background:var(--olive)}.lb.acc{background:var(--sand);color:#1d1d1b}
+.lb.dim{opacity:.28}.lb.on{transform:scale(1.25)}
+.panel{position:absolute;left:max(5vw,20px);top:50%;width:min(480px,44vw);pointer-events:none;will-change:transform,opacity}
+.panel>*{pointer-events:auto}
+.kick{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:500;color:var(--olive-ink);margin-bottom:14px}
+.kick i{width:10px;height:10px;border-radius:50%;background:currentColor}
+.panel h2{margin-bottom:18px}
+.panel p{color:var(--soft);font-size:17px}
+.hero{--hs:clamp(56px,8.4vw,100px)}
+.hero h1{font-weight:200;font-size:var(--hs);letter-spacing:.02em;line-height:1;margin-bottom:calc(var(--hs) * .2)}
+.lockup{display:inline-block;margin-bottom:26px}
+.hero .lead.tag{font-family:Panchang,Inter,sans-serif;font-weight:400;text-transform:uppercase;font-size:calc(var(--hs) * .155);line-height:1;white-space:nowrap;max-width:none;margin:0;color:var(--ink)}
+.hero .lead{font-size:clamp(18px,1.6vw,22px);color:var(--ink);max-width:36ch}
+.cred{font-size:14px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{font-size:13px;padding:6px 12px;border-radius:99px;background:var(--mist);cursor:pointer;border:0;color:var(--ink);min-height:32px}
+.chip:hover{background:var(--sand)}
+.aerb{position:absolute;right:max(4vw,16px);bottom:70px;z-index:6;display:flex;align-items:center;gap:10px;background:var(--card);padding:8px 8px 8px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(60,55,40,.10)}
+.aerb span{font-size:12px;color:var(--soft);line-height:1.25}.aerb span b{display:block;color:var(--olive-ink);font-weight:600;font-size:13px}
+.aerb button{width:74px;height:50px;border:0;padding:0;border-radius:8px;overflow:hidden;cursor:pointer;outline-offset:2px;clip-path:polygon(0 0,100% 0,100% 72%,82% 100%,0 100%);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.aerb button:hover{transform:translateY(-2px)}.aerb img{width:100%;height:100%;object-fit:cover;display:block}
+.aerv{position:absolute;inset:0;z-index:35;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .7s ease}
+.aerv.on{opacity:1;pointer-events:auto}
+.aerv .im{position:absolute;left:50%;top:47%;width:min(72vw,1500px,calc(64svh * 1.6));aspect-ratio:1.6;background-size:cover;background-position:center;opacity:0;transform:translate(-50%,-50%) scale(.985);transition:opacity .9s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.aerv .im.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.aerv .im::after{content:"";position:absolute;left:-1px;top:-1px;width:22%;height:30%;background:var(--bg);clip-path:polygon(0 0,100% 0,52% 62%,0 78%)}
+.aerv .cut{display:none}
+.aerv .cap{position:absolute;left:max(4vw,20px);bottom:max(3vh,18px);z-index:2;color:var(--olive-ink);max-width:min(520px,60vw)}
+.aerv .cap small{display:block;letter-spacing:.14em;text-transform:uppercase;font-size:12px;opacity:.9;margin-bottom:8px}
+.aerv .cap p{font-size:clamp(16px,1.6vw,22px);line-height:1.25;font-style:italic;font-weight:500}
+.aerv .sh2{display:none}
+.aerv nav{position:absolute;right:max(4vw,16px);bottom:max(4vh,22px);z-index:3;display:flex;gap:8px}
+.aerv nav button{border:0;cursor:pointer;background:var(--olive);color:#fff;font:inherit;font-size:14px;padding:10px 16px;border-radius:99px}
+.aerv nav button.dot{width:10px;height:10px;padding:0;align-self:center;background:var(--mist)}.aerv nav button.dot.on{background:var(--olive)}
+@media(max-width:700px){.aerb{bottom:58px;right:12px;padding:6px 6px 6px 10px}.aerb button{width:58px;height:40px}.aerb span{display:none}.aerv .im{width:92vw}.aerv .cap{max-width:92vw;bottom:70px}}
+.hint{position:absolute;right:max(4vw,16px);bottom:22px;font-size:13px;color:var(--soft);background:var(--card);padding:8px 14px;border-radius:99px;pointer-events:none}
+.prog{position:absolute;left:0;bottom:0;height:3px;background:var(--olive);width:0}
+@media(min-width:901px){
+  .sticky{--txt:calc(max(5vw,20px) + min(480px,44vw) + 28px)}
+  #gl,#labels{left:var(--txt);width:calc(100% - var(--txt))}
+  .veil{background:linear-gradient(90deg,var(--bg) var(--txt),transparent calc(var(--txt) + 90px))}
+  .fallback{left:var(--txt)}
+}
+@media(max-width:900px){
+  .veil{background:linear-gradient(0deg,var(--bg) 0,color-mix(in srgb,var(--bg) 88%,transparent) 42%,transparent 62%)}
+  .panel{top:auto;bottom:56px;width:auto;right:20px}
+  .panel p{font-size:16px}.hero h1{margin-bottom:calc(var(--hs) * .2)}
+  .hint{left:20px;right:auto;bottom:14px}
+}
+
+/* hover card */
+#card{position:fixed;z-index:40;width:min(340px,86vw);background:var(--bg);border-radius:14px;overflow:hidden;
+  box-shadow:0 18px 50px #0003,0 0 0 1px var(--line);pointer-events:none;opacity:0;transform:translateY(8px) scale(.98);transition:opacity .2s,transform .2s}
+#card.show{opacity:1;transform:none}
+#card.pin{pointer-events:auto}
+#card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--mist)}
+#card .tx{padding:14px 16px 16px}
+#card .row{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+#card .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px Inter;background:#1d1d1b;color:#fff;flex:none}
+#card small{font-size:13px;color:var(--olive-ink);font-weight:500}
+#card h3{margin-bottom:6px}
+#card p{font-size:14px;color:var(--soft);margin:0}#card p.f{font-family:Panchang;font-weight:400;font-size:13px;line-height:1.4;color:var(--ink);margin-bottom:6px}
+#card .x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:#fffd;display:none}
+#card.pin .x{display:block}
+
+/* bands */
+.band{padding:clamp(56px,8vw,120px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.head p{color:var(--soft);margin:0}
+.rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:thin}
+.shot{flex:none;width:min(80vw,560px);scroll-snap-align:start;margin:0}
+.shot img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:var(--mist)}
+.shot figcaption{display:flex;gap:10px;align-items:baseline;padding-top:12px;font-size:15px}
+.shot figcaption b{font-weight:500}.shot figcaption span{color:var(--soft);font-size:14px}
+.sp{flex:none;width:min(80vw,400px);scroll-snap-align:start}
+.sp .ph{position:relative}
+.sp .ph>img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:var(--mist)}
+.sp .in{position:absolute;left:10px;bottom:10px;width:31%;padding:0;border:2px solid #fff;border-radius:8px;overflow:hidden;background:none;box-shadow:0 6px 16px #0004}
+.sp .in img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.ins{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;width:calc(62% + 8px)}.ins .in{position:static;flex:1;width:auto}.ins:has(.in:only-child){width:31%}
+.sp .row{display:flex;gap:10px;align-items:center;margin:16px 0 6px}
+.sp .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px Inter;background:#1d1d1b;color:#fff;flex:none}
+.sp .n.area{background:var(--olive)}.sp .n.acc{background:var(--sand);color:#1d1d1b}
+.sp small{font-size:13px;color:var(--olive-ink);font-weight:500}
+.sp h3{margin-bottom:10px}
+.sp .f{font-family:Panchang;font-weight:400;font-size:14px;line-height:1.45;margin-bottom:8px;color:var(--ink)}
+.sp p{font-size:15px;color:var(--soft)}
+.mat .intro{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px);align-items:center;margin-bottom:clamp(40px,6vw,80px)}
+.mat .intro img{width:100%;display:block}
+.mat .intro p{color:var(--soft);font-size:17px}
+.aer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2vw,24px);margin:0 0 clamp(40px,6vw,80px)}.aer figure{margin:0}.aer img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}.aer figcaption{font-size:13px;color:var(--olive-ink);font-weight:500;margin-top:10px}@media(max-width:700px){.aer{grid-template-columns:minmax(0,1fr)}}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
+.mgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;margin-bottom:14px}
+.mgrid h3{margin-bottom:4px}.mgrid small{display:block;color:var(--olive-ink);font-weight:500;font-size:13px;margin-bottom:8px}
+.mgrid p{font-size:15px;color:var(--soft)}
+@media(max-width:900px){.mat .intro{grid-template-columns:minmax(0,1fr)}.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.arrows{display:flex;gap:8px}
+.arrows button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px}
+.posters{background:var(--mist)}
+.trl{background:var(--bg)}
+.trl video{width:100%;aspect-ratio:16/9;display:block;background:#6F6A43;box-shadow:0 20px 40px #0002}
+.trl .pcap{margin-top:12px}
+.pgrid2{display:grid;grid-template-columns:.62fr 1.38fr;gap:clamp(12px,2vw,24px);align-items:end;margin-top:clamp(28px,4vw,48px)}
+.pgrid2 img{width:100%;display:block;box-shadow:0 20px 40px #0002}
+.pcap{font-size:13px;color:var(--soft);margin-top:10px}
+@media(max-width:700px){.pgrid2{grid-template-columns:minmax(0,1fr)}.pgrid2 img{max-width:420px;margin:auto}}
+
+.pgrid{display:grid;grid-template-columns:1.18fr .9fr 1fr;gap:clamp(12px,2vw,24px);align-items:end}
+.pgrid img{width:100%;display:block;box-shadow:0 20px 40px #0002}
+@media(max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)}.pgrid img{max-width:420px;margin:auto}}
+.comm{background:var(--olive);color:#fff}
+.comm .cg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,6vw,90px);align-items:start}
+.comm p{color:#ffffffcc}
+.comm ul{list-style:none;padding:0;margin:0 0 30px;display:grid;gap:12px}
+.comm li{display:flex;gap:12px;align-items:baseline}.comm li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sand);flex:none;transform:translateY(-1px)}
+.comm .btn{background:#fff;color:#1d1d1b}.comm .btn:hover{background:var(--sand)}
+.comm .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px #fff}
+.agenda{border-top:1px solid #ffffff55;padding-top:22px}
+.agenda h3{font-family:Panchang;font-size:20px;margin-bottom:18px}
+.ag{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid #ffffff2e}
+.ag time{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--sand);font-weight:500}
+.note{font-size:13px;color:#ffffffa0;margin-top:12px}
+@media(max-width:800px){.comm .cg{grid-template-columns:minmax(0,1fr)}}
+footer{padding:40px max(5vw,16px);display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between;align-items:center;font-size:14px;color:var(--soft)}
+footer .logo{color:var(--ink)}
+.pal{display:flex;height:10px;width:100%;}
+.pal i{flex:1}
+/* formas SAVIA: facetas tomadas de las cubiertas plegadas */
+.sh{position:absolute;left:var(--x);top:var(--y);width:var(--w);transform:rotate(var(--r,0deg));pointer-events:none;z-index:0}
+.sh svg{display:block;width:100%;height:auto;overflow:visible}
+.sh polygon{fill:var(--c,var(--sand));stroke:none}
+.sh.line polygon{fill:none;stroke:var(--c,var(--sand));stroke-width:var(--sw,1.2px);stroke-linejoin:round}
+.band{position:relative;overflow:hidden}.band>.wrap{position:relative;z-index:1}
+.deco{position:absolute;inset:0 auto 0 0;width:var(--txt,40vw);pointer-events:none;
+  transform:translateY(calc(var(--f,0) * -12px))}
+.deco .sh{transform:rotate(calc(var(--r,0deg) + var(--f,0) * 3deg));transition:transform .2s linear}
+.kick i{border-radius:0;width:11px;height:14px;clip-path:var(--k)}
+.cta{position:relative;isolation:isolate}
+.cta .sh{left:-18px;top:-11px;right:-18px;bottom:-11px;width:auto;z-index:-1;transition:transform .35s ease}
+.cta .sh svg{width:100%;height:100%}
+.cta:hover .sh{transform:rotate(0deg) scale(1.04)}
+.masked{clip-path:var(--m);transition:clip-path .6s ease}
+.mframe{position:relative}
+.mframe .sh{z-index:2}
+@media(max-width:900px){.deco{display:none}.hm{display:none}.comm .sh:not(.cta .sh){opacity:.6}}
+.rv{opacity:0;transform:translateY(70px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#1d1d1b88;padding:16px}
+.modal.open{display:grid}
+.box{background:var(--bg);color:var(--ink);border-radius:18px;width:min(440px,100%);padding:28px;max-height:92svh;overflow:auto;position:relative}
+.box h2{font-size:24px;margin-bottom:6px}
+.box .sub{color:var(--soft);font-size:15px;margin-bottom:18px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--mist);border-radius:99px;padding:4px;margin-bottom:20px}
+.tabs button{border:0;background:none;border-radius:99px;min-height:40px;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--bg);box-shadow:0 1px 4px #0002;font-weight:500}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:14px}
+input[type=text],input[type=email],input[type=password]{display:block;width:100%;margin-top:6px;font:16px Inter;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+.checks{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 18px;font-size:15px}
+.checks label{display:flex;gap:8px;align-items:center;font-weight:400;margin:0}
+.checks input{width:18px;height:18px;accent-color:var(--olive)}
+.box .btn{width:100%}
+.close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:var(--mist);color:var(--ink);font-size:18px}
+.done{display:none;text-align:left}.done.show{display:block}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+
+/* mobiliario */
+.mob .intro{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px);align-items:center;margin-bottom:clamp(48px,7vw,96px)}
+.mob .intro p{color:var(--soft);font-size:17px}
+.mob .intro img{width:100%;display:block}
+.mfeat{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(24px,4vw,56px);align-items:center;margin-bottom:clamp(48px,7vw,88px)}
+.duo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+.duo img{width:100%;height:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px}
+.mfeat small,.mg3 small{display:block;color:var(--olive-ink);font-weight:500;font-size:13px;margin-bottom:8px}
+.mfeat h3{font-family:Panchang,Inter,sans-serif;font-weight:400;font-size:clamp(20px,2vw,26px);line-height:1.2;margin-bottom:14px}
+.mfeat p{color:var(--soft)}
+.mfeat ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.mfeat li{display:flex;gap:12px;align-items:baseline;font-size:15px;color:var(--ink)}
+.mfeat li::before{content:"";width:9px;height:11px;flex:none;background:var(--sand);clip-path:polygon(0 20%,50% 0,100% 20%,100% 55%,50% 100%,0 100%);transform:translateY(1px)}
+.mg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
+.mg3 img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:12px;margin-bottom:14px}
+.mg3 h3{margin-bottom:6px}.mg3 p{font-size:15px;color:var(--soft)}
+@media(max-width:900px){.mob .intro,.mfeat{grid-template-columns:minmax(0,1fr)}.mg3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.mg3,.duo{grid-template-columns:minmax(0,1fr)}}
+
+/* señalética */
+.sig .intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:center;margin-bottom:clamp(40px,6vw,72px)}
+.sig .intro p{color:var(--soft);font-size:17px}
+.sig .tall{width:100%;max-width:420px;margin-left:auto;aspect-ratio:3/4;object-fit:cover;object-position:50% 40%;display:block;border-radius:14px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
+.sgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;margin-bottom:14px}
+.sgrid img.totem{aspect-ratio:3/4;object-position:50% 8%}
+.sgrid small{display:block;margin-bottom:8px}.sgrid h3{margin-bottom:6px}.sgrid p{font-size:15px;color:var(--soft)}
+.sprin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2vw,28px);margin-top:clamp(40px,6vw,72px);padding-top:clamp(28px,4vw,40px);border-top:1px solid var(--line)}
+.sprin b{display:block;font-family:Panchang,Inter,sans-serif;font-weight:400;font-size:15px;margin-bottom:6px}.sprin p{font-size:14px;color:var(--soft);margin:0}
+@media(max-width:900px){.sig .intro{grid-template-columns:minmax(0,1fr)}.sig .tall{margin:0}.sgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sprin{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sgrid,.sprin{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="#top">SAVIA</a>
+  <div class="links">
+    <a href="#p1" data-go="1">Acerca de</a><a href="#p2" data-go="2">Capas</a><a href="#p5" data-go="5">Recorrido</a>
+    <a href="#espacios">Espacios</a><a href="#materialidad">Materialidad</a><a href="#mobiliario">Mobiliario</a><a href="#senaletica">Señalética</a><a href="#piezas">Piezas gráficas</a><a href="#comunidad">Comunidad</a>
+  </div>
+  <a class="btn" href="app/">Ir a la app</a>
+</nav>
+
+<section class="stage" id="top" style="--n:10">
+  <div class="sticky">
+    <div class="fallback" id="fb"></div>
+    <canvas id="gl" aria-label="Modelo 3D interactivo de SAVIA: arrastrá para girar, pasá el mouse por los pabellones"></canvas>
+    <div class="veil"></div>
+    <div class="deco" aria-hidden="true">
+      <span class="sh line" data-s="1" style="--x:46%;--y:9%;--w:44%;--r:-6deg;--c:var(--sand)"></span>
+      <span class="sh" data-s="2" style="--x:6%;--y:13%;--w:24px;--r:8deg;--c:var(--olive)"></span>
+      <span class="sh line" data-s="9" style="--x:-6%;--y:74%;--w:38%;--r:4deg;--c:#cfcac0"></span>
+      <span class="sh" data-s="5" style="--x:70%;--y:80%;--w:15%;--r:-14deg;--c:#e8dfcf"></span>
+      <span class="sh" data-s="8" style="--x:88%;--y:27%;--w:28px;--r:12deg;--c:var(--sand)"></span>
+    </div>
+    <div id="labels"></div>
+
+    <article class="panel hero">
+      <div class="lockup"><h1>SAVIA</h1>
+      <p class="lead tag" id="tag">Ecosistema de plenitud activa</p></div>
+      <p class="cred">Tesis de grado · Zimmermann – Riva – Cearras</p>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Acerca de SAVIA</span>
+      <h2>La vida no se detiene: sigue fluyendo</h2>
+      <p>Así como la savia recorre la planta desde las raíces y la nutre para que siga creciendo, SAVIA entiende la vejez como una etapa en la que la vitalidad evoluciona y encuentra nuevas formas.</p>
+      <p>Es un ecosistema urbano-digital que recupera espacios en desuso y los transforma en lugares de bienestar, aprendizaje y encuentro, conectando a las personas mayores con la ciudad, con otras generaciones y con nuevas experiencias.</p>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Capa 1 · Mente Activa</span>
+      <h2>Aprender, crear y compartir</h2>
+      <p>Talleres culturales, artísticos y de oficios, espacios de intercambio y huertas colaborativas con pabellones de cultivo, para estimular las capacidades cognitivas y fortalecer los vínculos sociales.</p>
+      <div class="chips"><button class="chip" data-z="cultural">Taller Cultural</button><button class="chip" data-z="artistico">Talleres artísticos</button><button class="chip" data-z="cultivo">Pabellones de cultivo</button><button class="chip" data-z="huertas">Huertas</button></div>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Capa 2 · Vitalidad Física</span>
+      <h2>Cuidar el cuerpo, ganar autonomía</h2>
+      <p>Cabinas de salud con personal médico para controles básicos y seguimiento personal, circuitos de ejercitación al aire libre y clases guiadas por especialistas que integran el movimiento a la vida cotidiana.</p>
+      <div class="chips"><button class="chip" data-z="cabinas">Cabinas de salud</button><button class="chip" data-z="ejercitacion">Área de ejercitación</button><button class="chip" data-z="yoga">Yoga y meditación</button></div>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Capa 3 · Infraestructura verde</span>
+      <h2>El espacio público como lugar para quedarse</h2>
+      <p>Ambos ejes se articulan con espacios verdes, recorridos peatonales y una arquitectura abierta y permeable que integra las actividades con el entorno y convierte el espacio público en un lugar de permanencia, interacción y bienestar.</p>
+      <div class="chips"><button class="chip" data-z="jardines">Jardines de estar</button><button class="chip" data-z="acceso-thays">Accesos</button></div>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Recorrido · Brazo norte</span>
+      <h2>De la calma al hacer</h2>
+      <p>Un anillo principal de hormigón con bandas de madera rodea toda la H. En el brazo norte se encadenan yoga y meditación bajo velas, el Taller Cultural sobre el cruce norte y el pabellón de cultivo con sus huertas.</p>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Recorrido · Centro</span>
+      <h2>Talleres entre jardines</h2>
+      <p>Un taller artístico en el jardín norte; abajo, el jardín de estar ocupa el triángulo entre el eje, el camino transversal y la diagonal. El segundo taller queda del otro lado de la diagonal.</p>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Recorrido · Brazo sur</span>
+      <h2>Salud y movimiento</h2>
+      <p>Baños, área de ejercitación y cabinas de salud, cada una con su conexión al camino y ninguna cubierta sobre los recorridos.</p>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Recorrido · Puntas y accesos</span>
+      <h2>Cultivar y llegar</h2>
+      <p>Los pabellones de cultivo y las huertas colaborativas cierran el brazo sur. En las puntas, los accesos reciben a cada visitante con orientación y un mapa del ecosistema.</p>
+      <div class="chips"><button class="chip" data-z="acceso-thays">Acceso Thays</button><button class="chip" data-z="acceso-puente">Acceso Puente</button></div>
+    </article>
+    <article class="panel">
+      <span class="kick"><i></i>Explorá el modelo</span>
+      <h2>Recorrelo a tu ritmo</h2>
+      <p>Arrastrá para girar la plataforma y pasá el mouse por cada pabellón o número para ver cómo se vive cada espacio.</p>
+    </article>
+
+    <div class="aerb" id="aerb"><span><b>Desde arriba</b>Ver los renders</span><button data-i="0" aria-label="Ver vista aérea 1"><img src="img/aerea-1.webp" alt="" loading="lazy"></button><button data-i="1" aria-label="Ver vista aérea 2"><img src="img/aerea-2.webp" alt="" loading="lazy"></button></div>
+    <div class="aerv" id="aerv" role="dialog" aria-label="Vistas aéreas de SAVIA" aria-hidden="true">
+      <div class="im" style="background-image:url(img/aerea-1-hd.webp)"></div><div class="im" style="background-image:url(img/aerea-2-hd.webp)"></div>
+      <div class="sh2"></div><div class="cut"></div>
+      <div class="cap"><small>Desde arriba</small><p id="aercap">Del esquema al lugar: los pliegues dibujan el recorrido.</p></div>
+      <nav><button class="dot" data-i="0" aria-label="Vista 1"></button><button class="dot" data-i="1" aria-label="Vista 2"></button><button id="aerx">Volver al 3D</button></nav>
+    </div>
+    <div class="hint" id="mstat" style="display:none;bottom:auto;top:84px">Cargando modelo detallado…</div>
+    <div class="hint" id="hint">Arrastrá para girar · pasá el mouse por los pabellones</div>
+    <div class="prog" id="prog"></div>
+  </div>
+</section>
+
+<section class="band" id="espacios">
+  <span class="sh" data-s="4" aria-hidden="true" style="--x:58%;--y:-6%;--w:min(560px,60vw);--r:-8deg;--c:#f1eee8"></span>
+  <span class="sh line hm" data-s="0" aria-hidden="true" style="--x:-3%;--y:3%;--w:260px;--r:10deg;--c:var(--sand)"></span>
+  <div class="wrap">
+    <div class="head rv"><div><span class="kick"><i></i>Espacios</span><h2>Cómo se vive SAVIA</h2><p style="margin-top:12px">Cada área existe por una razón: esto es lo que aporta a quien la habita.</p></div>
+      <div class="arrows"><button aria-label="Anterior" id="prev">←</button><button aria-label="Siguiente" id="next">→</button></div></div>
+    <div class="rail rv" id="rail" tabindex="0"></div>
+  </div>
+</section>
+
+<section class="band mat" id="materialidad">
+  <span class="sh line hm" data-s="7" aria-hidden="true" style="--x:84%;--y:56%;--w:260px;--r:-12deg;--c:#d9d9d9"></span>
+  <span class="sh hm" data-s="2" aria-hidden="true" style="--x:3%;--y:4%;--w:40px;--r:-10deg;--c:var(--sand)"></span>
+  <div class="wrap">
+    <div class="intro">
+      <div class="rv">
+        <span class="kick"><i></i>Materialidad y morfología</span>
+        <h2 style="margin-bottom:20px">Hojas plegadas sobre la ciudad</h2>
+        <p>Las cubiertas nacen del mismo gesto que da nombre al proyecto. Como una hoja que se abre, cada techo se pliega en facetas, y sus aristas son las nervaduras por donde corre la savia. Ningún pabellón es igual a otro, pero todos hablan el mismo idioma, como las hojas de un mismo árbol.</p>
+        <p>El pliegue no es solo forma: le da rigidez a una cubierta liviana, multiplica las sombras sobre el jardín y conduce el agua de lluvia hacia los tanques recolectores. Debajo, la arquitectura se abre y se vuelve permeable, y adentro y afuera se confunden.</p>
+      </div>
+      <div class="mframe rv"><span class="sh line" data-s="4" aria-hidden="true" style="--x:-4%;--y:-6%;--w:106%;--r:-3deg;--c:var(--sand);--sw:1.5px"></span><img class="masked" data-m="4" src="img/taller-cultural.webp" alt="Cubierta plegada del Taller Cultural vista desde arriba" loading="lazy" style="width:100%;display:block"></div>
+    </div>
+    <div class="aer">   <!-- vistas aéreas: las cubiertas plegadas desde arriba -->
+      <figure class="rv"><img src="img/aerea-1.webp" alt="Vista aérea: cubiertas plegadas, recorridos de madera, rincón de estar y generadores de sombra" loading="lazy"><figcaption>Desde arriba, los pliegues dibujan el recorrido</figcaption></figure>
+      <figure class="rv" style="transition-delay:.12s"><img src="img/aerea-2.webp" alt="Vista aérea: pabellones plegados entre jardines, bancos-cantero y caminos" loading="lazy"><figcaption>Pabellones, jardines y caminos tejidos en un mismo suelo</figcaption></figure>
+    </div>
+    <div class="mgrid">
+      <div class="rv"><img class="masked" data-m="9" src="img/mat-pliegue.webp" alt="" loading="lazy" style="object-position:30% 20%"><small>La hoja</small><h3>Cubierta plegada</h3><p>Superficie blanca que refleja el sol y da sombra fresca; sus pliegues la vuelven liviana y firme a la vez.</p></div>
+      <div class="rv" style="transition-delay:.1s"><img class="masked" data-m="2" src="img/mat-madera.webp" alt="" loading="lazy"><small>El tronco</small><h3>Madera</h3><p>Listones verticales y decks que aportan calidez y textura al tacto, filtran la luz como un bosque y marcan los recorridos.</p></div>
+      <div class="rv" style="transition-delay:.2s"><img class="masked" data-m="6" src="img/mat-vidrio.webp" alt="" loading="lazy"><small>La transparencia</small><h3>Vidrio</h3><p>Fachadas vidriadas que dejan ver lo que pasa adentro: el taller invita, el jardín entra y nadie queda aislado.</p></div>
+      <div class="rv" style="transition-delay:.3s"><img class="masked" data-m="7" src="img/mat-hormigon.webp" alt="" loading="lazy"><small>La raíz</small><h3>Hormigón</h3><p>Canteros con cordón de hormigón y caminos con bandas de madera: la base firme que sostiene y ordena el verde.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band mob" id="mobiliario">
+  <span class="sh line hm" data-s="3" aria-hidden="true" style="--x:-3%;--y:44%;--w:240px;--r:8deg;--c:var(--sand)"></span>
+  <span class="sh hm" data-s="2" aria-hidden="true" style="--x:94%;--y:58%;--w:34px;--r:-12deg;--c:var(--olive)"></span>
+  <span class="sh hm" data-s="6" aria-hidden="true" style="--x:78%;--y:14%;--w:180px;--r:-6deg;--c:#f1eee8"></span>
+  <div class="wrap">
+    <div class="intro">
+      <div class="rv">
+        <span class="kick"><i></i>Mobiliario</span>
+        <h2 style="margin-bottom:20px">Muebles que invitan a quedarse</h2>
+        <p>Cada pieza del parque está pensada para un cuerpo que ya recorrió mucho camino. Sentarse, levantarse, tomar agua o encontrar sombra tiene que ser fácil, seguro y placentero, sin depender de nadie.</p>
+        <p>Por eso el mobiliario nace del mismo suelo que el jardín: los bancos son canteros, el bebedero brota de una jardinera y los materiales son los de la naturaleza —madera, piedra y tierra—, en tonos cálidos que se distinguen bien y no encandilan.</p>
+      </div>
+      <div class="mframe rv"><span class="sh line" data-s="1" aria-hidden="true" style="--x:-3%;--y:-5%;--w:106%;--r:2deg;--c:var(--sand);--sw:1.5px"></span><img class="masked" data-m="1" src="img/mob-estar.webp" alt="Rincón de estar: bancos-cantero de hormigón claro y madera alrededor de un deck, con una mesa baja al centro" loading="lazy"></div>
+    </div>
+
+    <div class="mfeat">
+      <div class="duo rv">
+        <img src="img/mob-banco-largo.webp" alt="Banco-cantero largo con respaldo de listones de madera, apoyabrazos color óxido y tarima baja" loading="lazy">
+        <img src="img/mob-banco.webp" alt="Banco-cantero corto con apoyabrazos color óxido en ambos extremos" loading="lazy">
+      </div>
+      <div class="rv">
+        <small>Descanso</small>
+        <h3>Bancos que abrazan el verde</h3>
+        <p>Banco y cantero son una sola pieza: el respaldo de madera se recuesta sobre la tierra plantada y quien se sienta queda rodeado de lavandas y gramíneas, con su aroma y su movimiento. La línea quebrada del banco arma rincones para conversar de a dos o en ronda.</p>
+        <ul>
+          <li>Apoyabrazos firmes en los extremos y en el medio, para sentarse y levantarse con apoyo.</li>
+          <li>Asiento y respaldo de madera, tibios al tacto aun en invierno.</li>
+          <li>Apoyabrazos color óxido que contrastan con el hormigón claro: se encuentran a simple vista.</li>
+          <li>Tarimas bajas para apoyar los pies, un bolso o el mate.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mg3">
+      <div class="rv"><img src="img/mob-bebedero.webp" alt="Bebedero de hormigón claro con mesada baja, canilla alta para botella, botón y jardinera en la base" loading="lazy" style="object-position:50% 40%"><small>Hidratación</small><h3>Bebedero a dos alturas</h3><p>Una mesada baja con pileta para tomar agua o lavarse las manos, cómoda también desde una silla de ruedas, y una canilla más alta para cargar la botella, con un estante donde apoyarla. Se acciona con un botón grande, sin girar ni hacer fuerza, y una rejilla al pie evita charcos y resbalones. Su base es una jardinera: el agua siempre aparece entre el verde.</p></div>
+      <div class="rv" style="transition-delay:.1s"><img src="img/mob-faro.webp" alt="Faro blanco plegado con una línea vertical de luz cálida, junto a canteros" loading="lazy" style="object-position:50% 45%"><small>Luz</small><h3>Faros de luz cálida</h3><p>Columnas blancas plegadas como las cubiertas, con una línea de luz cálida a la altura del cuerpo. Iluminan caminos y bordes sin encandilar, para recorrer el parque al atardecer con seguridad, y de lejos funcionan como referencias para orientarse.</p></div>
+      <div class="rv" style="transition-delay:.2s"><img src="img/mob-sombra.webp" alt="Generador de sombra: estructura blanca ramificada con cubierta plegada de listones de madera sobre un banco" loading="lazy" style="object-position:38% 50%"><small>Sombra</small><h3>Generadores de sombra</h3><p>Estructuras blancas que se abren como ramas y sostienen una cubierta plegada de listones de madera. Dan una sombra filtrada, como la de un árbol: protegen del sol del mediodía sin quitar la luz ni el aire, y dibujan sobre el césped el mismo ritmo de los bancos.</p></div>
+    </div>
+
+    <div class="sprin rv">
+      <div><b>Madera</b><p>Tibia y amable con la mano: está donde el cuerpo se apoya, en asientos, respaldos y tarimas.</p></div>
+      <div><b>Hormigón claro</b><p>Base firme y luminosa que refleja la luz, se mantiene fresca y resiste el uso diario a la intemperie.</p></div>
+      <div><b>Color óxido</b><p>Un tono tierra marca los apoyos y los puntos de uso: contrasta con el blanco y la madera y se encuentra sin buscar.</p></div>
+      <div><b>Verde integrado</b><p>Cada pieza trae su cantero: descansar, tomar agua o esperar es hacerlo entre plantas, aromas y sombra.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band sig" id="senaletica">
+  <span class="sh line hm" data-s="5" aria-hidden="true" style="--x:86%;--y:6%;--w:220px;--r:-10deg;--c:var(--sand)"></span>
+  <span class="sh hm" data-s="8" aria-hidden="true" style="--x:2%;--y:70%;--w:36px;--r:14deg;--c:var(--olive)"></span>
+  <div class="wrap">
+    <div class="intro">
+      <div class="rv">
+        <span class="kick"><i></i>Señalética</span>
+        <h2 style="margin-bottom:20px">Orientarse sin esfuerzo</h2>
+        <p>Recorrer SAVIA tiene que ser tan simple como llegar. Por eso el sistema de señales está pensado primero para quien lo usa: personas mayores que caminan a su ritmo, que pueden ver o recordar con menos facilidad y que necesitan confiar en que van a encontrar el lugar que buscan.</p>
+        <p>Las señales repiten la misma información en distintas alturas y soportes —en la pared, en un tótem, en el piso y en los canteros—, con letras grandes, alto contraste y flechas claras. Y hablan el mismo idioma que la arquitectura: la placa blanca se pliega como las cubiertas, la luz cálida marca el pliegue y el hormigón y la madera son los mismos del recorrido.</p>
+      </div>
+      <img class="tall rv" src="img/senal-pared.webp" alt="Señal de pared plegada e iluminada: Talleres 01 Artes y Oficios, 02 Cultural, vía Paseo Principal" loading="lazy">
+    </div>
+    <div class="sgrid">
+      <div class="rv"><img class="totem" src="img/senal-totem.webp" alt="Tótem blanco plegado con el número 01 y Taller Artes y Oficios" loading="lazy"><small>Llegada</small><h3>Tótem de cada pieza</h3><p>A la entrada de cada pabellón, un tótem a la altura de la vista confirma dónde estás con un número grande y el nombre del espacio. Su remate plegado lo vuelve reconocible de lejos.</p></div>
+      <div class="rv" style="transition-delay:.1s"><img src="img/senal-piso.webp" alt="Placa en el piso: Pabellón de cultivo 02 con flecha" loading="lazy"><small>Recorrido</small><h3>Señales en el piso</h3><p>Para quien camina mirando dónde pisa, la orientación aparece en el solado: placas al ras, sin desniveles, con el destino y la dirección a seguir.</p></div>
+      <div class="rv" style="transition-delay:.2s"><img src="img/senal-cantero.webp" alt="Cantero con banco de madera que indica Talleres con flecha y número" loading="lazy"><small>Pausa</small><h3>Canteros que orientan</h3><p>Los mismos canteros que ordenan el verde llevan la información en su frente. Mientras alguien descansa en el banco, sabe hacia dónde seguir; de noche, una línea de luz marca el borde.</p></div>
+    </div>
+    <div class="sprin rv">
+      <div><b>Legible</b><p>Letras grandes y trazo negro sobre blanco o gris claro, para leer sin acercarse.</p></div>
+      <div><b>Redundante</b><p>La misma información en pared, tótem, piso y cantero: si no se ve una, aparece la otra.</p></div>
+      <div><b>Simple</b><p>Un número y un nombre por espacio, y una flecha. Fácil de recordar y de repetir.</p></div>
+      <div><b>Coherente</b><p>Pliegue, luz cálida, hormigón y madera: la señal es parte del mismo sistema que la arquitectura.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band posters" id="piezas">
+  <span class="sh" data-s="1" aria-hidden="true" style="--x:-6%;--y:8%;--w:34%;--r:-4deg;--c:#ffffff99"></span>
+  <span class="sh" data-s="8" aria-hidden="true" style="--x:80%;--y:2%;--w:14%;--r:10deg;--c:#ffffffb3"></span>
+  <span class="sh line" data-s="3" aria-hidden="true" style="--x:70%;--y:58%;--w:30%;--r:6deg;--c:#fff;--sw:1.5px"></span>
+  <span class="sh" data-s="6" aria-hidden="true" style="--x:30%;--y:78%;--w:22%;--r:-16deg;--c:#ffffff80"></span>
+  <div class="wrap">
+    <div class="head rv"><div><span class="kick"><i></i>Piezas gráficas</span><h2>Una identidad para comunicar</h2></div>
+      <p>Pósters de la campaña y piezas que cuentan el concepto y cada espacio.</p></div>
+    <div class="pgrid">
+      <img class="rv" src="img/poster-1.webp" alt="Póster: Aprender algo nuevo, a cualquier edad. Talleres de arte y oficios">
+      <img class="rv" src="img/poster-2.webp" alt="Póster: Agenda del día con yoga, huertas y taller cultural" style="transition-delay:.12s">
+      <img class="rv" src="img/poster-3.webp" alt="Póster: Nos vemos en el taller" style="transition-delay:.24s">
+    </div>
+    <div class="pgrid2">
+      <figure class="rv" style="margin:0"><img src="img/pieza-carta.webp" alt="Carta: SAVIA nace de entender la vejez como una etapa en la que la vida no se detiene" loading="lazy"><figcaption class="pcap">Carta · el concepto</figcaption></figure>
+      <figure class="rv" style="margin:0;transition-delay:.12s"><img src="img/pieza-pabellones.webp" alt="Pieza Pabellones de Cultivo: texto sobre huertas colaborativas e interior del pabellón" loading="lazy"><figcaption class="pcap">Pieza por espacio · Pabellones de cultivo</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band comm" id="comunidad">
+  <span class="sh line" data-s="0" aria-hidden="true" style="--x:-3%;--y:6%;--w:26%;--r:-8deg;--c:#8b865f"></span>
+  <span class="sh line" data-s="5" aria-hidden="true" style="--x:46%;--y:-10%;--w:18%;--r:14deg;--c:#8b865f"></span>
+  <span class="sh line hm" data-s="9" aria-hidden="true" style="--x:86%;--y:62%;--w:16%;--r:-20deg;--c:#8b865f"></span>
+  <span class="sh line hm" data-s="3" aria-hidden="true" style="--x:30%;--y:84%;--w:20%;--r:6deg;--c:#8b865f"></span>
+  <span class="sh hm" data-s="2" aria-hidden="true" style="--x:93%;--y:12%;--w:34px;--r:-6deg;--c:var(--sand)"></span>
+  <span class="sh" data-s="8" aria-hidden="true" style="--x:56%;--y:72%;--w:46px;--r:18deg;--c:#7d7850"></span>
+  <div class="wrap cg">
+    <div class="rv">
+      <span class="kick" style="color:var(--sand)"><i></i>Comunidad</span>
+      <h2 style="margin-bottom:20px">Formá parte de SAVIA</h2>
+      <p>Creá tu cuenta en la app de SAVIA para sumarte a la comunidad. Desde ahí vas a poder:</p>
+      <ul><li>Ver dónde queda SAVIA y cómo llegar a cada acceso.</li><li>Elegir los talleres a los que te querés anotar.</li><li>Seguir la agenda diaria de actividades.</li><li>Llevar tu seguimiento en las cabinas de salud.</li></ul>
+      <div class="chips" style="gap:12px"><a class="btn cta" href="app/"><span class="sh line" data-s="6" aria-hidden="true" style="--r:-3deg;--c:var(--sand);--sw:1.5px"></span>Crear mi cuenta en la app</a><a class="btn ghost" href="app/">Ya tengo cuenta</a></div>
+    </div>
+    <div class="agenda rv">
+      <h3>Agenda del día</h3>
+      <div class="ag"><time>11:00–12:00</time><span>Taller cultural</span></div>
+      <div class="ag"><time>14:00–15:00</time><span>Yoga y meditación</span></div>
+      <div class="ag"><time>16:00–18:00</time><span>Huertas colaborativas</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band trl" id="trailer">
+  <span class="sh line" data-s="3" aria-hidden="true" style="--x:78%;--y:-8%;--w:18%;--r:8deg;--c:#00000022;--sw:1.2px"></span>
+  <span class="sh" data-s="6" aria-hidden="true" style="--x:-4%;--y:70%;--w:16%;--r:-12deg;--c:#D9D9D980"></span>
+  <div class="wrap">
+    <div class="head rv"><div><span class="kick"><i></i>Trailer</span><h2>SAVIA en movimiento</h2></div>
+      <p>El recorrido por los espacios, en menos de dos minutos.</p></div>
+    <figure class="rv" style="margin:0">
+      <video controls playsinline preload="metadata" poster="img/trailer-poster.webp">
+        <source src="video/savia-trailer-1440p.mp4" type="video/mp4">
+      </video>
+    </figure>
+  </div>
+</section>
+
+<div class="pal"><i style="background:#D9D9D9"></i><i style="background:#C3A983"></i><i style="background:#6F6A43"></i><i style="background:#fff"></i></div>
+<footer>
+  <a class="logo" href="#top">SAVIA</a>
+  <span>Ecosistema urbano-digital para personas mayores</span>
+  <span>Tesis de grado · Zimmermann – Riva – Cearras</span>
+</footer>
+
+<div id="card" role="dialog" aria-live="polite"><button class="x" aria-label="Cerrar">✕</button><img alt=""><div class="tx"><div class="row"><span class="n"></span><small></small></div><h3></h3><p class="f"></p><p class="d"></p></div></div>
+
+<script src="js/three.min.js"></script>
+<script>
+{
+const V='?v=20261202b';   /* cambiar este número obliga a recargar las fotos */
+const Z={
+  'cultural':{n:'1',t:'Taller Cultural',e:'Mente Activa',img:'taller-cultural',imgs:['taller-cultural-interior'],f:'Donde la memoria se vuelve conversación.',d:'Lectura, charlas e intercambio entre generaciones mantienen la mente despierta y convierten la experiencia de cada uno en saber compartido.'},
+  'artistico':{n:'2',t:'Talleres Artístico / Oficios',e:'Mente Activa',img:'taller-artistico',imgs:['taller-arte-interior','taller-artistico-02'],each:['taller-artistico-norte','taller-artistico'],f:'Las manos también piensan.',d:'Pintar, tallar o modelar estimula la coordinación, la concentración y la autoestima: cada obra es una forma nueva de seguir diciendo.'},
+  'cultivo':{n:'3',t:'Pabellones de cultivo',e:'Mente Activa',img:'cultivo',imgs:['cultivo-interior'],f:'Sembrar es creer en el mañana.',d:'Cuidar algo que crece da rutina, propósito y contacto con los ciclos de la naturaleza, aun en los días de frío o de lluvia.'},
+  'ejercitacion':{n:'4',t:'Área de ejercitación',e:'Vitalidad Física',img:'ejercitacion',f:'Un cuerpo que se mueve es un cuerpo que se sostiene.',d:'Fuerza, equilibrio y movilidad, con clases guiadas por especialistas, para prevenir caídas y sostener la autonomía en la vida diaria.'},
+  'cabinas':{n:'5',t:'Cabinas de salud',e:'Vitalidad Física',img:'cabina',imgs:['cabina-02','cabina-03'],each:['cabina','cabina-02','cabina-03'],f:'Cuidarse también es un hábito.',d:'Cabinas con personal médico para controles básicos y seguimiento personal, en el mismo lugar donde se pasa el día: la prevención se integra a la rutina.'},
+  'banos':{n:'6',t:'Baños',e:'Servicios',img:'banos',f:'La autonomía empieza por lo básico.',d:'Servicios accesibles y cercanos permiten quedarse más tiempo y moverse por el parque con confianza.'},
+  'yoga':{n:'7',t:'Yoga y meditación',e:'Vitalidad Física',img:'yoga',imgs:['yoga-2','yoga-detalle'],f:'Respirar, y volver a uno.',d:'La respiración y el movimiento consciente bajan el estrés, mejoran la flexibilidad y el equilibrio, y regalan un momento de calma bajo los árboles.',area:1},
+  'jardines':{n:'8',t:'Jardines de estar',e:'Encuentro',img:'jardin',imgs:['jardin-3','estar-detalle'],each:['jardin','jardin-3','jardin'],f:'Quedarse también es participar.',d:'Sombra, bancos-tarima y verde invitan a la pausa y a la charla espontánea: el encuentro casual es el mejor remedio contra el aislamiento.',area:1},
+  'huertas':{n:'9',t:'Huertas colaborativas',e:'Mente Activa',img:'huertas-norte',each:['huertas-norte','huertas-sur'],f:'La tierra compartida da frutos compartidos.',d:'Trabajar la tierra en grupo combina movimiento suave, aprendizaje y conversación, y cada cosecha se vuelve un logro común.',area:1},
+  'acceso-thays':{n:'A',t:'Acceso Thays',e:'Bienvenida',img:'acceso-thays',f:'Toda raíz empieza en un umbral.',d:'Una recepción humana orienta, da confianza y convierte la primera visita en pertenencia.',acc:1},
+  'acceso-puente':{n:'A',t:'Acceso Puente',e:'Bienvenida',img:'acceso-puente',f:'Llegar acompañado es llegar mejor.',d:'Mapa del ecosistema y personal que recibe: nadie tiene que descubrir el lugar solo.',acc:1}
+};
+/* bajada del logo: mismo ancho que SAVIA */
+{const h=document.querySelector('.hero h1'),t=document.getElementById('tag');
+ const fit=()=>{t.style.letterSpacing='0px';const r=document.createRange();r.selectNodeContents(h);
+  const W=r.getBoundingClientRect().width,q=document.createRange();q.selectNodeContents(t);const w=q.getBoundingClientRect().width,n=t.textContent.length;
+  if(W&&w&&n>1)t.style.letterSpacing=((W-w)/(n-1)).toFixed(2)+'px'};
+ fit();document.fonts&&document.fonts.ready.then(fit);addEventListener('resize',fit)}
+
+/* formas */
+const SH=[[[107,143],[301,57],[467,48],[423,170],[288,147]],[[467,236],[653,49],[850,146],[819,262],[645,215]],[[557,308],[631,255],[706,308],[631,444],[557,511]],
+ [[247,428],[346,274],[491,382],[515,504],[366,421]],[[753,342],[887,367],[1025,343],[874,527],[705,519]],[[921,576],[1019,422],[1164,530],[1189,652],[1040,531]],
+ [[304,556],[430,556],[576,578],[576,669],[444,669]],[[649,600],[759,771],[721,862],[600,818],[477,834],[616,692]],[[889,653],[1025,653],[1025,849],[958,800],[866,775]],
+ [[64,835],[272,729],[381,720],[430,905],[257,835]]].map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+  return{w:Math.max(...xs)-x0,h:Math.max(...ys)-y0,p:p.map(([x,y])=>[x-x0,y-y0])}});
+const clip=i=>{const o=SH[i];return 'polygon('+o.p.map(([x,y])=>(x/o.w*100).toFixed(1)+'% '+(y/o.h*100).toFixed(1)+'%').join(',')+')'};
+document.querySelectorAll('.sh[data-s]').forEach(el=>{const o=SH[+el.dataset.s];
+  el.innerHTML=`<svg viewBox="0 0 ${o.w} ${o.h}" preserveAspectRatio="${el.closest('.cta')?'none':'xMidYMid meet'}"><polygon vector-effect="non-scaling-stroke" points="${o.p.map(q=>q.join(',')).join(' ')}"/></svg>`});
+document.querySelectorAll('[data-m]').forEach(el=>el.style.setProperty('--m',clip(+el.dataset.m)));
+document.querySelectorAll('.kick i').forEach((el,i)=>el.style.setProperty('--k',clip(2)));
+
+/* galería */
+const G=['acceso-thays','acceso-puente','cultural','artistico','cultivo','huertas','ejercitacion','cabinas','yoga','jardines','banos'];
+const rail=document.getElementById('rail');
+rail.innerHTML=G.map(k=>{const o=Z[k],c=o.acc?'acc':o.area?'area':'';return `<article class="sp"><div class="ph"><img loading="lazy" src="img/${o.img}.webp${V}" alt="${o.t}">${o.imgs?`<div class="ins">${o.imgs.map(x=>`<button class="in" aria-label="Ver otra vista"><img loading="lazy" src="img/${x}.webp${V}" alt=""></button>`).join('')}</div>`:''}</div><div class="row"><span class="n ${c}">${o.n}</span><small>${o.e}</small></div><h3>${o.t}</h3><p class="f">${o.f}</p><p>${o.d}</p></article>`}).join('');
+rail.querySelectorAll('.in').forEach(b=>b.onclick=()=>{const m=b.closest('.ph').firstElementChild,i=b.firstElementChild,t=m.src;m.src=i.src;i.src=t});
+for(const k in Z)(Z[k].imgs||[]).forEach(x=>{const i=new Image();i.src='img/'+x+'.webp'+V});
+const step=d=>rail.scrollBy({left:d*(rail.firstElementChild.offsetWidth+18),behavior:'smooth'});
+document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
+rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1);e.preventDefault()}if(e.key==='ArrowLeft'){step(-1);e.preventDefault()}});
+for(const k in Z){const i=new Image();i.src='img/'+Z[k].img+'.webp'+V}
+
+/* reveal */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+
+addEventListener('keydown',e=>{if(e.key==='Escape')unpin()});
+
+/* stage + scroll */
+const stage=document.querySelector('.stage'),panels=[...document.querySelectorAll('.panel')],N=panels.length,prog=document.getElementById('prog');
+const goTo=i=>scrollTo({top:stage.offsetTop+i*innerHeight,behavior:'smooth'});
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo(+a.dataset.go)});
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let F=0;
+function onScroll(){
+  const r=stage.getBoundingClientRect(),tot=stage.offsetHeight-innerHeight;
+  const p=Math.min(1,Math.max(0,-r.top/tot));F=p*(N-1);prog.style.width=(p*100)+'%';stage.firstElementChild.style.setProperty('--f',F.toFixed(3));
+  const mob=innerWidth<=900;
+  panels.forEach((el,i)=>{const x=F-i,a=Math.abs(x),d=Math.sign(x)*Math.max(0,a-.16)/.84;
+    const y=-d*(mob?45:70),o=Math.max(0,1-Math.abs(d)*1.7);
+    el.style.transform=mob?`translateY(${y}svh)`:`translateY(calc(-50% + ${y}svh))`;el.style.opacity=o;el.style.visibility=o<.02?'hidden':'visible'});
+}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);onScroll();
+
+/* card */
+const card=document.getElementById('card'),cImg=card.querySelector('img');let cardZ=null,pinned=false;
+function showCard(z,x,y,pin,i){
+  const o=Z[z];if(!o)return;const im=o.each?o.each[(i||0)%o.each.length]:o.img,key=z+'|'+im;   /* cabinas: una foto distinta en cada ubicación */
+  if(cardZ!==key){cImg.src='img/'+im+'.webp'+V;cImg.alt=o.t;card.querySelector('.n').textContent=o.n;
+    card.querySelector('.n').style.background=o.acc?'#C3A983':o.area?'#6F6A43':'#1d1d1b';card.querySelector('.n').style.color=o.acc?'#1d1d1b':'#fff';
+    card.querySelector('small').textContent=o.e;card.querySelector('h3').textContent=o.t;card.querySelector('.f').textContent=o.f;card.querySelector('.d').textContent=o.d;cardZ=key}
+  pinned=!!pin;card.classList.toggle('pin',pinned);
+  const w=card.offsetWidth,h=card.offsetHeight||320;
+  let L,T;
+  if(pinned||innerWidth<=600){L=(innerWidth-w)/2;T=Math.max(70,(innerHeight-h)/2)}
+  else{L=x+22;T=y-h/2;if(L+w>innerWidth-12)L=x-w-22;T=Math.min(Math.max(70,T),innerHeight-h-12)}
+  card.style.left=L+'px';card.style.top=T+'px';card.classList.add('show');
+}
+function hideCard(){if(!pinned){card.classList.remove('show');cardZ=cardZ}}
+function unpin(){pinned=false;card.classList.remove('pin','show')}
+card.querySelector('.x').onclick=unpin;
+let hoverZ=null;
+document.querySelectorAll('.chip[data-z]').forEach(c=>{
+  c.onmouseenter=e=>{hoverZ=c.dataset.z;const b=c.getBoundingClientRect();showCard(c.dataset.z,b.right,b.top+b.height/2)};
+  c.onmouseleave=()=>{hoverZ=null;hideCard()};
+  c.onclick=()=>{hoverZ=c.dataset.z;showCard(c.dataset.z,0,0,true)};
+});
+
+/* ---------- 3D ---------- */
+const cv=document.getElementById('gl'),lbBox=document.getElementById('labels');
+let ok=!!window.THREE;
+let R;try{if(ok)R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){ok=false}
+if(matchMedia('(hover:none)').matches)document.getElementById('hint').textContent='Deslizá para girar · tocá los números';
+if(!ok){document.getElementById('fb').style.display='block';cv.style.display='none';document.getElementById('hint').style.display='none'}
+else{
+const T=THREE,PH=3.4,U=.1162,P2=(px,py)=>[(45.3+(px-75)*U)-135,-((-21.7-(py-252)*U)+93)];
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=T.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const S=new T.Scene(),cam=new T.PerspectiveCamera(32,1,1,3000);
+S.add(new T.HemisphereLight(0xffffff,0x9c9684,.5));
+const sun=new T.DirectionalLight(0xfff1dc,1.15);sun.position.set(-90,160,110);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-170,right:170,top:140,bottom:-140,near:20,far:500});sun.shadow.bias=-.0004;S.add(sun);
+/* suelo: base del esquema con el frente (avenida, veredas, verdes), borde difuso */
+const tex=new T.TextureLoader().load('img/suelo.jpg');tex.encoding=T.sRGBEncoding;tex.anisotropy=R.capabilities.getMaxAnisotropy();
+const ac=document.createElement('canvas');ac.width=ac.height=256;{const g=ac.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);g.filter='blur(14px)';g.fillStyle='#fff';g.fillRect(30,30,196,196)}
+const GX0=-70,GX1=300,GY0=-215,GY1=25;
+const ground=new T.Mesh(new T.PlaneGeometry(GX1-GX0,GY1-GY0),new T.MeshLambertMaterial({map:tex,alphaMap:new T.CanvasTexture(ac),transparent:true,depthWrite:false}));
+ground.rotation.x=-Math.PI/2;ground.position.set((GX0+GX1)/2-135,-.05,-((GY0+GY1)/2+93));ground.receiveShadow=true;S.add(ground);
+const SAND=new T.Color(0xC3A983),OLV=new T.Color(0x8f8a5a),HIT=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
+const zm={},hits=[],anchors=[],NI={};let pickI=0;
+const reg=(z,m,base)=>{(zm[z]=zm[z]||[]).push({m,base:base.clone()})};
+let L=[];
+/* modelo real del esquema v22 (exportado de Rhino). Primero carga la versión liviana; en compu se reemplaza por la completa */
+const EDGE=new T.LineBasicMaterial({color:0x2e2d29,transparent:true,opacity:.6}),EDGEG=new T.LineBasicMaterial({color:0x3d4a45,transparent:true,opacity:.5});let MG=null,hitsDone=false;
+function build(J,B){
+  for(const z in zm)zm[z].forEach(o=>o.old=true);
+  const grp=new T.Group(),mats={};
+  for(const m of J.meshes){
+    const g=new T.BufferGeometry();
+    if(m.t==='i'){const q=new Int16Array(B,m.o,m.nv),p=new Float32Array(q.length);for(let i=0;i<q.length;i++)p[i]=q[i]*J.scale;
+      g.setAttribute('position',new T.BufferAttribute(p,3));g.setIndex(new T.BufferAttribute(new Uint16Array(B,m.oi,m.ni),1))}
+    else{const q=new Int16Array(B,m.o,m.n*3),p=new Float32Array(q.length);for(let i=0;i<q.length;i++)p[i]=q[i]*J.scale;g.setAttribute('position',new T.BufferAttribute(p,3))}
+    g.computeVertexNormals();
+    const k=m.z+m.c+m.a;let mat=mats[k];
+    if(!mat){mat=mats[k]=m.a>0?new T.MeshPhongMaterial({color:J.full?'#6f8c82':m.c,transparent:true,opacity:J.full?.5:.3,shininess:90,side:T.DoubleSide,depthWrite:false})
+                   :new T.MeshLambertMaterial({color:m.c,side:T.DoubleSide});mat.color.convertSRGBToLinear();if(m.z)reg(m.z,mat,mat.color)}
+    const me=new T.Mesh(g,mat);me.castShadow=!m.a;me.receiveShadow=true;grp.add(me);
+    if(J.full&&m.t!=='i'&&m.n<250000)grp.add(new T.LineSegments(new T.EdgesGeometry(g,m.c==='#f3f2ee'?4:m.a?1:14),m.a?EDGEG:EDGE));   /* contornos como en el esquema: pliegues, perfilería y vidrios */
+  }
+  if(J.seam){const q=new Int16Array(B,J.seam.o,J.seam.n),p=new Float32Array(q.length);for(let i=0;i<q.length;i++)p[i]=q[i]*J.scale;
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
+    grp.add(new T.LineSegments(g,new T.LineBasicMaterial({color:0x96938b,transparent:true,opacity:.95})))}   /* juntas de la chapa de los techos */
+  if(MG){S.remove(MG);MG.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+  for(const z in zm)zm[z]=zm[z].filter(o=>!o.old);
+  MG=grp;S.add(grp);
+  if(!hitsDone){hitsDone=true;
+    for(const h of J.hits){
+      const sh=new T.Shape(h.p.map(([x,z])=>new T.Vector2(x,-z)));
+      const g=new T.ExtrudeGeometry(sh,{depth:Math.max(1,h.y1-h.y0),bevelEnabled:false});
+      const ix=(NI[h.z]=(NI[h.z]??-1)+1);
+      const me=new T.Mesh(g,HIT);me.rotation.x=-Math.PI/2;me.position.y=h.y0;me.userData.z=h.z;me.userData.i=ix;S.add(me);hits.push(me);
+      anchors.push({z:h.z,i:ix,v:new T.Vector3(h.a[0],h.a[1],h.a[2])});
+    }
+    makeLabels()}
+}
+const getJ=u=>fetch(u).then(r=>r.json());
+Promise.all([getJ('modelo/savia.json'),fetch('modelo/savia.bin').then(r=>r.arrayBuffer())]).then(([J,B])=>{
+  build(J,B);
+  const big=innerWidth>700&&!(navigator.connection&&navigator.connection.saveData);
+  const st=document.getElementById('mstat');
+  const gunzip=async b=>{const u=new Uint8Array(b);if(u[0]!==0x1f||u[1]!==0x8b)return b;   /* el servidor ya lo descomprimió */
+    if(!('DecompressionStream' in window))throw new Error('sin descompresor');
+    return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
+  const getFull=()=>fetch('modelo/savia_full.bin.gz').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(gunzip)
+    .catch(()=>fetch('modelo/savia_full.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}));
+  if(big){if(st)st.style.display='';Promise.all([getJ('modelo/savia_full.json'),getFull()])
+    .then(([J2,B2])=>{J2.full=1;build(J2,B2);if(st)st.style.display='none'}).catch(e=>{console.warn('Modelo detallado no cargó:',e);if(st)st.textContent='No se pudo cargar el modelo detallado'})}
+});
+/* etiquetas */
+function makeLabels(){L=anchors.map(a=>{const o=Z[a.z],e=document.createElement('button');e.className='lb'+(o.acc?' acc':o.area?' area':'');e.textContent=o.n;e.setAttribute('aria-label',o.t);e.dataset.z=a.z;
+  e.onmouseenter=ev=>{hoverZ=a.z;showCard(a.z,ev.clientX,ev.clientY,false,a.i)};e.onmousemove=ev=>showCard(a.z,ev.clientX,ev.clientY,false,a.i);e.onmouseleave=()=>{hoverZ=null;hideCard()};
+  e.onclick=ev=>{hoverZ=a.z;showCard(a.z,ev.clientX,ev.clientY,ev.pointerType!=='mouse',a.i)};lbBox.appendChild(e);return{e,v:a.v,z:a.z}});}
+/* cámara por paneles */
+const K=[{t:[840,880],r:2250,az:-.3,po:.95},{t:[840,870],r:2050,az:-.12,po:.9},{t:[900,640],r:1900,az:.12,po:.82,hl:['cultural','artistico','cultivo','huertas']},
+ {t:[620,950],r:1850,az:-.22,po:.85,hl:['ejercitacion','cabinas','yoga']},{t:[840,870],r:2200,az:.32,po:.72,hl:['jardines','acceso-thays','acceso-puente','banos']},
+ {t:[880,440],r:1200,az:-.08,po:.95,hl:['yoga','cultural','cultivo','huertas']},{t:[860,780],r:1150,az:.38,po:.88,hl:['artistico','jardines']},
+ {t:[520,1090],r:1150,az:-.32,po:.92,hl:['banos','ejercitacion','cabinas']},{t:[1260,1250],r:1450,az:.42,po:.9,hl:['cultivo','huertas','acceso-thays','acceso-puente']},{t:[840,870],r:2100,az:-.2,po:.92}];
+K.forEach(k=>{k.t=P2(k.t[0],k.t[1]);k.r*=U});
+let uAz=0,uPo=0,drift=0,drag=null;const tgt=new T.Vector3(),ray=new T.Raycaster(),ptr=new T.Vector2();
+const ss=t=>t*t*(3-2*t);
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')});
+cv.addEventListener('pointerup',e=>{if(drag&&drag.m<6){const z=pick(e);if(z){hoverZ=z;showCard(z,e.clientX,e.clientY,e.pointerType!=='mouse',pickI)}else unpin()}drag=null;cv.classList.remove('drag')});
+cv.addEventListener('pointercancel',()=>{drag=null;cv.classList.remove('drag')});
+cv.addEventListener('pointerleave',()=>{if(!drag){hoverZ=null;hideCard()}});
+cv.addEventListener('pointermove',e=>{
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);uAz-=dx*.006;uPo=Math.max(-.4,Math.min(.35,uPo-dy*.004));drag.x=e.clientX;drag.y=e.clientY;return}
+  if(e.pointerType!=='mouse')return;const z=pick(e);hoverZ=z;if(z)showCard(z,e.clientX,e.clientY,false,pickI);else hideCard();cv.style.cursor=z?'pointer':''});
+function pick(e){const b=cv.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,cam);const h=ray.intersectObjects(hits,false)[0];pickI=h?h.object.userData.i:0;return h?h.object.userData.z:null}
+let vw=0,vh=0,fit=1;
+function size(){const w=cv.clientWidth,h=cv.clientHeight;if(w===vw&&h===vh)return;vw=w;vh=h;R.setSize(w,h,false);cam.aspect=w/h;
+  fit=1;if(innerWidth>900){cam.clearViewOffset();const a=w/h;if(a<1.25)fit=1.25/a}else cam.setViewOffset(w,h,0,h*.2,w,h);cam.updateProjectionMatrix()}
+const lerp=(a,b,t)=>a+(b-a)*t,tmp=new T.Vector3(),cur={x:0,z:0,r:270,az:-.3,po:.95};let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;size();
+  const k=Math.min(N-2,Math.floor(F)),t=ss(Math.min(1,F-k)),a=K[k],b=K[k+1];
+  const ends=F<.5||F>N-1.6;if(!drag&&!reduce)drift+=dt*(ends?.05:.012);
+  const gx=lerp(a.t[0],b.t[0],t),gz=lerp(a.t[1],b.t[1],t),gr=lerp(a.r,b.r,t),gaz=lerp(a.az,b.az,t)+uAz+Math.sin(drift)*.35,gpo=Math.max(.25,Math.min(1.3,lerp(a.po,b.po,t)+uPo));
+  const s=reduce?1:1-Math.pow(.02,dt);cur.x=lerp(cur.x,gx,s);cur.z=lerp(cur.z,gz,s);cur.r=lerp(cur.r,(innerWidth<600?gr*1.35:gr)*fit,s);cur.az=lerp(cur.az,gaz,s);cur.po=lerp(cur.po,gpo,s);
+  tgt.set(cur.x,PH,cur.z);cam.position.set(tgt.x+cur.r*Math.sin(cur.po)*Math.sin(cur.az),tgt.y+cur.r*Math.cos(cur.po),tgt.z+cur.r*Math.sin(cur.po)*Math.cos(cur.az));cam.lookAt(tgt);
+  const hl=K[Math.round(F)].hl||[];
+  for(const z in zm){const w=z===hoverZ?1:hl.includes(z)?.45:0;for(const o of zm[z]){tmp.set(0,0,0);o.m.color.lerp(w?o.base.clone().lerp(Z[z].area?OLV:SAND,w):o.base,.15)}}
+  for(const l of L){tmp.copy(l.v).project(cam);const vis=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;
+    l.e.style.display=vis?'':'none';if(vis){l.e.style.left=((tmp.x+1)/2*vw)+'px';l.e.style.top=((1-tmp.y)/2*vh)+'px'}
+    l.e.classList.toggle('dim',hl.length>0&&!hl.includes(l.z)&&l.z!==hoverZ);l.e.classList.toggle('on',l.z===hoverZ)}
+  R.render(S,cam);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+}
+</script>
+<script>/* vistas aéreas: del esquema 3D al render */
+(()=>{const b=document.getElementById('aerb'),v=document.getElementById('aerv');if(!b||!v)return;const ims=v.querySelectorAll('.im'),dots=v.querySelectorAll('.dot'),cap=document.getElementById('aercap');
+const C=['Del esquema al lugar: los pliegues dibujan el recorrido.','Pabellones, jardines y caminos tejidos en un mismo suelo.'];
+const show=i=>{const cd=document.getElementById('card');if(cd)cd.classList.remove('show');ims.forEach((e,j)=>e.classList.toggle('on',j===i));dots.forEach((e,j)=>e.classList.toggle('on',j===i));cap.textContent=C[i];v.classList.add('on');v.setAttribute('aria-hidden','false');b.style.opacity=0};
+const hide=()=>{v.classList.remove('on');v.setAttribute('aria-hidden','true');b.style.opacity='';ims.forEach(e=>e.classList.remove('on'))};
+b.querySelectorAll('button').forEach(e=>e.onclick=()=>show(+e.dataset.i));dots.forEach(e=>e.onclick=()=>show(+e.dataset.i));
+document.getElementById('aerx').onclick=hide;addEventListener('keydown',e=>{if(e.key==='Escape'&&v.classList.contains('on'))hide()});
+const st=document.getElementById('top');addEventListener('scroll',()=>{const r=st.getBoundingClientRect();if(v.classList.contains('on')&&(r.bottom<innerHeight*.5||r.top>innerHeight*.5))hide()},{passive:true});b.style.transition='opacity .5s'})();
+</script>
+</body>
+</html>

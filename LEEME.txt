@@ -1,0 +1,39 @@
+SAVIA · web de presentación + app
+=================================
+
+Qué hay en esta carpeta
+-----------------------
+index.html        La web de presentación. Todo el texto, los colores, el diseño,
+                  las formas y el modelo 3D están en este único archivo.
+app/index.html    La app (prototipo). Es un solo archivo con sus imágenes y
+                  fuentes adentro.
+img/              Renders, pósters y el suelo del modelo 3D (suelo.jpg).
+modelo/           Modelo 3D real del esquema v22 (savia.json + savia.bin), exportado de Rhino.
+fonts/            Tipografía Panchang.
+js/three.min.js   Librería del modelo 3D (no hace falta tocarla).
+
+Cómo verla en tu compu
+----------------------
+Si abrís index.html con doble clic, el modelo 3D no carga, porque el
+navegador bloquea las imágenes locales. Para verla bien:
+  - Con VS Code: instalá la extensión "Live Server" y hacé clic derecho en
+    index.html → "Open with Live Server".
+  - O desde la terminal, dentro de esta carpeta: python3 -m http.server
+    y abrí http://localhost:8000
+
+Dónde cambiar cada cosa (en index.html)
+---------------------------------------
+- Colores: al principio del <style>, las variables --sand, --olive, --mist, etc.
+- Textos del recorrido con el 3D: los bloques <article class="panel">.
+- Frases y beneficios de cada área (tarjetas y 3D): en el <script>, la lista
+  "const Z={...}".
+- Fotos: reemplazá el archivo en img/ con el MISMO nombre y extensión .webp.
+- Formas decorativas: las etiquetas <span class="sh" data-s="N" ...>.
+  data-s elige la forma (0 a 9); --x, --y (posición), --w (tamaño),
+  --r (rotación) y --c (color) se cambian en el style.
+
+Publicación
+-----------
+Está publicada con GitHub Pages: subir los archivos cambiados al repositorio
+(Add file → Upload files → Commit changes). index.html va en la raíz, la app
+en la carpeta app/ y el modelo 3D en la carpeta modelo/.
